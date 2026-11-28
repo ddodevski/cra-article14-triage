@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>art14 — CRA Article 14 triage</title>
+<meta name="description" content="An SBOM goes in. Out comes the short list of vulnerabilities that need a reporting decision under Article 14 of the EU Cyber Resilience Act.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  clinical, exact, unhurried: a tool that refuses to overclaim
+   IDEA   a scientific plate of a sieve: 138 records poured in, 7 left on the mesh
+   PICTURE the funnel itself, ruled rows narrowing to the decisions, figures set large
+   COLOUR white paper, ink, carmine for exploited/REPORT, prussian for ASSESS
+   TYPE   Literata for prose and figures, JetBrains Mono only for what the terminal says */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8e6e1);
+  --soft:light-dark(#4a4f5a,#a5a9b2);--rule:light-dark(#d9d6cf,#2a2f38);
+  --panel:light-dark(#f5f3ee,#161a21);--red:light-dark(#c1121f,#ff5c63);
+  --blue:light-dark(#0b4f8a,#6fb0ee);--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Literata,Georgia,serif;overflow-x:clip;font-optical-sizing:auto}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:2px}
+.band{padding:clamp(36px,6vw,88px) max(5vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+h1,h2,h3{font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,56px);letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.6vw,40px);margin-bottom:18px}
+h3{font-size:21px;margin-bottom:6px}
+p{margin:0 0 14px;max-width:66ch}
+.lede{font-size:clamp(18px,1.6vw,20px);color:var(--soft);margin-top:18px}
+code,pre,.mono{font-family:var(--mono);font-size:14px}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;line-height:1.55}
+
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:12px max(5vw,16px);flex-wrap:wrap}
+nav .brand{font-family:var(--mono);font-weight:600;font-size:17px;text-decoration:none;margin-right:auto}
+nav a:not(.brand){font-size:15px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.install{margin-top:28px;display:flex;align-items:stretch;border:1px solid var(--ink);max-width:460px}
+.install code{flex:1;padding:13px 16px;font-size:15px;display:flex;align-items:center}
+.install code::before{content:"$ ";color:var(--soft)}
+button{font:600 15px/1 Literata,Georgia,serif;cursor:pointer;border:0;background:var(--ink);color:var(--bg);padding:0 18px;min-height:46px;min-width:84px}
+button:hover{background:var(--blue);color:#fff}
+.links{margin-top:16px;font-size:15px;color:var(--soft);display:flex;gap:18px;flex-wrap:wrap}
+
+/* the plate */
+.plate{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:18px 0 14px}
+.plate .cap{font-size:14px;color:var(--soft);margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 5.2em;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.row:last-child{border-bottom:0}
+.lab{font-size:15px;margin-bottom:5px}
+.lab small{color:var(--soft);font-size:13px}
+.bar{height:16px;background:var(--panel);position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);transform-origin:left center}
+.row.kev .bar i{background:var(--blue)}
+.row.dec .bar i{background:var(--red)}
+.num{font-size:clamp(26px,3vw,36px);font-weight:700;text-align:right;font-variant-numeric:tabular-nums;line-height:1}
+.row.dec .num{color:var(--red)}
+.plate .foot{font-size:13px;color:var(--soft);margin-top:10px}
+
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+.panel{background:var(--panel)}
+.contrast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:10px}
+.contrast div{background:var(--bg);padding:20px}
+.contrast b{display:block;font-size:30px;line-height:1.1;margin-bottom:6px}
+.contrast .no b{color:var(--soft)}
+.contrast .yes b{color:var(--red)}
+
+.buckets{width:100%;border-collapse:collapse;margin-top:8px}
+.buckets th,.buckets td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+.buckets th{font-size:14px;color:var(--soft);font-weight:400;border-bottom:1px solid var(--ink)}
+.tag{font-family:var(--mono);font-weight:600;font-size:14px;white-space:nowrap}
+.t-r{color:var(--red)}.t-a{color:var(--blue)}.t-n{color:var(--soft)}
+.exit{font-family:var(--mono);font-size:22px;font-weight:600;text-align:right}
+
+.term{background:#0f1217;color:#e8e6e1;border-radius:6px;overflow:hidden;border:1px solid #2a2f38}
+.term .bar2{display:flex;justify-content:space-between;align-items:center;padding:6px 6px 6px 16px;border-bottom:1px solid #2a2f38;font-size:13px;color:#a5a9b2;font-family:var(--mono)}
+.term button{background:transparent;color:#e8e6e1;border:1px solid #2a2f38;min-height:36px;font-size:13px}
+.term button:hover{background:#2a2f38}
+.term pre{padding:16px;font-size:13px}
+.term .a{color:#6fb0ee}.term .r{color:#ff5c63}.term .d{color:#8b909a}
+
+.outputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid var(--ink);margin-top:28px}
+.outputs div{padding:20px 20px 4px 0;border-right:1px solid var(--rule);padding-left:20px}
+.outputs div:first-child{padding-left:0}
+.outputs div:last-child{border-right:0}
+.outputs code{font-size:13px;color:var(--blue)}
+
+.nots{list-style:none;padding:0;margin:0;border-top:1px solid var(--ink)}
+.nots li{padding:14px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:11em minmax(0,1fr);gap:16px}
+.nots b{font-weight:600}
+
+.cta{background:var(--ink);color:var(--bg)}
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:end}
+.cta .install{border-color:var(--bg)}
+.cta button{background:var(--bg);color:var(--ink)}
+.cta button:hover{background:var(--blue);color:#fff}
+.cta p{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
+footer{font-size:14px;color:var(--soft)}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+.note{font-size:14px;color:var(--soft);margin-top:16px}
+
+@media(max-width:860px){
+  .hero .wrap,.split,.cta .wrap{grid-template-columns:minmax(0,1fr)}
+  .outputs{grid-template-columns:minmax(0,1fr)}
+  .outputs div{border-right:0;border-bottom:1px solid var(--rule);padding-left:0}
+}
+@media(max-width:600px){
+  body{font-size:16px}
+  nav a.hide{display:none}
+  .nots li{grid-template-columns:minmax(0,1fr);gap:4px}
+  .contrast{grid-template-columns:minmax(0,1fr)}
+  .buckets .ex{display:none}
+  .term pre{font-size:11.5px}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="#top">art14</a>
+  <a class="hide" href="#why">Why</a>
+  <a class="hide" href="#how">How it decides</a>
+  <a href="https://github.com/ddodevski/cra-article14-triage">GitHub</a>
+  <a href="https://pypi.org/project/art14/">PyPI</a>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+  <div>
+    <h1>138 vulnerabilities in. Seven decisions out.</h1>
+    <p class="lede">art14 reads a CycloneDX SBOM and returns the short list of vulnerabilities that need a reporting decision under Article&nbsp;14 of the EU Cyber Resilience Act, with a written reason for every one of them.</p>
+    <div class="install"><code id="cmd1">uvx art14 sbom.cdx.json</code><button type="button" data-copy="cmd1">Copy</button></div>
+    <div class="links"><span>Python · MIT licence · v0.1.0</span><a href="https://github.com/ddodevski/cra-article14-triage#readme">Read the README</a></div>
+  </div>
+
+  <figure class="plate" aria-label="Funnel from a real run: 36 components, 138 vulnerabilities, 136 CVE ids checked, 7 component-CVE pairs in the exploited catalogue">
+    <div class="cap">Plate 1 — <code>art14 examples/log4j-app.cdx.json</code>, a Java gateway</div>
+    <div class="row"><div><div class="lab">Components <small>read from the SBOM</small></div><div class="bar"><i style="width:26.1%"></i></div></div><div class="num" data-n="36">36</div></div>
+    <div class="row"><div><div class="lab">Vulnerabilities <small>matched on OSV.dev</small></div><div class="bar"><i style="width:100%"></i></div></div><div class="num" data-n="138">138</div></div>
+    <div class="row"><div><div class="lab">CVE ids checked <small>against the EUVD exploited catalogue</small></div><div class="bar"><i style="width:98.6%"></i></div></div><div class="num" data-n="136">136</div></div>
+    <div class="row kev"><div><div class="lab">Known exploited <small>component–CVE pairs on the list</small></div><div class="bar"><i style="width:5.1%"></i></div></div><div class="num" data-n="7">7</div></div>
+    <div class="row dec"><div><div class="lab">Need a human decision <small>ASSESS, until someone records one</small></div><div class="bar"><i style="width:5.1%"></i></div></div><div class="num" data-n="7">7</div></div>
+    <div class="foot">The other 131 are not listed row by row. A tool that prints them has handed the problem back unsolved.</div>
+  </figure>
+</div></header>
+
+<section class="band panel" id="why"><div class="wrap split">
+  <div>
+    <h2>Severity is not the trigger</h2>
+    <p>Article&nbsp;14 attaches to an <em>actively exploited</em> vulnerability, not to a high score. A queue ordered by CVSS reports what it need not and misses what it must.</p>
+    <p>art14 is built on that reading, and it asks you to check it against <a href="https://eur-lex.europa.eu/eli/reg/2024/2847/oj">the regulation itself</a> rather than take it from a website.</p>
+  </div>
+  <div class="contrast" aria-label="Two contrasting cases">
+    <div class="no"><b>CVSS 10.0</b>Nobody exploiting it. Not an Article&nbsp;14 matter on its own.</div>
+    <div class="yes"><b>Moderate</b>Exploited in the wild. May be exactly what has to be reported.</div>
+  </div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+  <h2>Three buckets, and nothing promotes itself</h2>
+  <p>Components are matched on OSV.dev, every CVE is put to the EUVD catalogue of known exploited vulnerabilities, and the answer sets the bucket. A catalogue hit says a CVE is exploited somewhere. Whether the vulnerable path is live in <em>your</em> product is your call, recorded with its reason.</p>
+  <table class="buckets">
+    <thead><tr><th>Bucket</th><th>Meaning</th><th class="ex" style="text-align:right">Exit code</th></tr></thead>
+    <tbody>
+      <tr><td class="tag t-r">REPORT</td><td>Present and reachable in this product. Only a recorded decision in <code>--config</code> puts an item here.</td><td class="exit ex t-r">2</td></tr>
+      <tr><td class="tag t-a">ASSESS</td><td>In the exploited catalogue, and nobody has decided yet. Comes with a decision brief and one question to answer.</td><td class="exit ex t-a">1</td></tr>
+      <tr><td class="tag t-n">NO</td><td>Not in the catalogue, or decided and ruled out with a written rationale.</td><td class="exit ex t-n">0</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Exit 0 is the hardest to get: a thin SBOM or an unreachable catalogue exits 1, because “nothing to report” is a claim the run has to be able to stand behind.</p>
+</div></section>
+
+<section class="band panel"><div class="wrap split">
+  <div>
+    <h2>What the terminal says</h2>
+    <p>No configuration, no flags beyond the file. Every figure on this page comes from this run, and the example SBOM is in the repository under <code>examples/</code>.</p>
+    <p>Add <code>--brief</code> and each open item gets where it sits, what it is, who says it is exploited, and the one question to answer about this product.</p>
+  </div>
+  <div class="term">
+    <div class="bar2"><span>log4j-app.cdx.json · abridged</span><button type="button" data-copy="out">Copy</button></div>
+<pre id="out"><span class="d">result:</span> 0 to report - 7 to assess - 131 not in the KEV catalogue
+
+CVE            | component                | bucket
+---------------+--------------------------+-------
+CVE-2022-22965 | spring-boot-starter-web  | <span class="a">ASSESS</span>
+CVE-2022-22965 | spring-webmvc            | <span class="a">ASSESS</span>
+CVE-2022-22965 | spring-beans             | <span class="a">ASSESS</span>
+CVE-2021-45046 | log4j-core@2.14.1        | <span class="a">ASSESS</span>
+CVE-2021-44228 | log4j-core@2.14.1        | <span class="a">ASSESS</span>
+CVE-2025-24813 | tomcat-embed-core        | <span class="a">ASSESS</span>
+CVE-2023-44487 | tomcat-embed-core        | <span class="a">ASSESS</span>
+<span class="d">+ 131 item(s) not in the KEV catalogue</span>
+
+<span class="r">exit 1</span> <span class="d">— seven items are open</span></pre>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Decisions on the record</h2>
+  <p>Write the decision down once, in a TOML file: component, CVE and the reason. The same run then produces what three different readers need.</p>
+  <div class="outputs">
+    <div><h3>For the engineer</h3><p>The bucket table and decision briefs in the terminal, and <code>--json</code> for CI. Exit codes 2, 1, 0.</p></div>
+    <div><h3>For whoever signs</h3><p><code>--report report.html</code> writes one self-contained A4 file. No JavaScript, nothing fetched: it opens the same from a memory stick in three years.</p></div>
+    <div><h3>For your customers</h3><p><code>--vex gateway.vex.json</code> writes a CycloneDX VEX document, one statement per decision, rationale verbatim. Open items stay in as <code>in_triage</code>.</p></div>
+  </div>
+</div></section>
+
+<section class="band panel"><div class="wrap split">
+  <div>
+    <h2>What it is not</h2>
+    <p>Scanning is a solved problem with good tools. art14 starts where they stop: pipe syft, grype, cdxgen or Dependency-Track output straight in.</p>
+  </div>
+  <ul class="nots">
+    <li><b>Not a scanner</b><span>It reads no images, containers or filesystems. SBOM in, verdict out.</span></li>
+    <li><b>Not a filing service</b><span>No notification templates. The filing belongs to whoever has to sign it.</span></li>
+    <li><b>Not legal advice</b><span>A catalogue is evidence, not the definition. The brief ends in a question, not a verdict.</span></li>
+    <li><b>Not a programme</b><span>Version 0.1.0, published because it works. No roadmap and no support commitment.</span></li>
+  </ul>
+</div></section>
+
+<section class="band cta"><div class="wrap">
+  <div>
+    <h2>Run it against the worked example</h2>
+    <p>The first run needs the network for OSV.dev and the EUVD catalogue. Nothing lands in your Python: the launcher builds what it needs beside itself.</p>
+  </div>
+  <div>
+    <div class="install"><code id="cmd2">git clone https://github.com/ddodevski/cra-article14-triage</code><button type="button" data-copy="cmd2">Copy</button></div>
+    <p class="note" style="color:inherit;opacity:.75">then <code>./art14.sh examples/log4j-app.cdx.json</code></p>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-block:28px"><div class="wrap">
+  <span>Built by <a href="https://www.linkedin.com/in/davordodevski/">Davor Dodevski</a>, twenty years in engineering and security, including end-to-end CVE triage for Cisco Webex Meeting Server.</span>
+  <span><a href="https://github.com/ddodevski/cra-article14-triage">Source</a> · MIT</span>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+{
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const t = document.getElementById(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+      catch (e) { b.textContent = 'Select it'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+
+  if (window.gsap) {
+    gsap.registerPlugin(ScrollTrigger);
+    const mm = gsap.matchMedia();
+    mm.add({ motion: '(prefers-reduced-motion: no-preference)' }, (ctx) => {
+      if (!ctx.conditions.motion) return;
+      const rows = gsap.utils.toArray('.plate .row');
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.25 });
+      rows.forEach((row, i) => {
+        const bar = row.querySelector('.bar i');
+        const num = row.querySelector('.num');
+        const n = { v: 0 }, target = +num.dataset.n;
+        tl.from(bar, { scaleX: 0, duration: 0.9 }, i * 0.32)
+          .to(n, { v: target, duration: 0.9, onUpdate: () => { num.textContent = Math.round(n.v); } }, i * 0.32);
+      });
+      tl.from('.plate .foot', { autoAlpha: 0, y: 8, duration: 0.5 }, '-=0.2');
+
+      gsap.utils.toArray('main section, section.band').forEach((s) => {
+        gsap.from(s.querySelectorAll('h2, p, .contrast, .buckets, .term, .outputs > div, .nots li, .install'), {
+          autoAlpha: 0, y: 18, duration: 0.6, stagger: 0.06, ease: 'power2.out',
+          scrollTrigger: { trigger: s, start: 'top 80%', once: true }
+        });
+      });
+    });
+  }
+}
+</script>
+</body>
+</html>
